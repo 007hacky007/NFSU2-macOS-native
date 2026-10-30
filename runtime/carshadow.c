@@ -23,4 +23,5 @@ void carshadow_install(void){
         return;
     }
     MRF32(SHADOW_LIFT) = 0.015f;
+    fprintf(stderr, "[shadow] cars' shadows 1.5 cm above the road (the game: 4 cm)\n");
 }
