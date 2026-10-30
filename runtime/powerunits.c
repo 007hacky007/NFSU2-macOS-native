@@ -178,6 +178,7 @@ static void add(CPU *c, uint32_t scr, uint32_t fn_add, uint32_t after){
     MR32(w) = g_vt;
     uint32_t b[2] = { w, 1u };
     gcall(c, fn_add, scr, 2, b);
+    fprintf(stderr, "units: Power Units row in the %s\n", fn_add == FN_ADD_PAUSE ? "pause menu" : "Gameplay options");
 }
 /* Speedometer Units changed: our row, right after it, shows the power's
  * units again while they follow it */
