@@ -21,7 +21,8 @@
  * some 7 units).  The press need not be on the dot, and the finger need not
  * hide it.  At the dot's end the pointer's place counts as the start again,
  * so turning back moves it after 8 units.  Original: the pointer only picks
- * the column.  Addresses are the European build's; GA() maps them. */
+ * the column.  Addresses are the European build's; GA() maps them.
+ * Ported from th0mk's nfsu2-web runtime/tunegraph.c (MIT). */
 #include "cpu.h"
 #include <stdio.h>
 

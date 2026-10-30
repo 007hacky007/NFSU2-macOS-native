@@ -20,7 +20,8 @@
  *
  * Both get Continue (0x404), as the race reward has.  Original: none of this
  * (keyboard and controller play the same either way).  Addresses are the
- * European build's; GA() maps them. */
+ * European build's; GA() maps them.
+ * Ported from th0mk's nfsu2-web runtime/sponsors.c (MIT). */
 #include "cpu.h"
 #include <stdio.h>
 #include <string.h>

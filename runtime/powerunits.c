@@ -31,7 +31,8 @@
  * name and number (OPTION_NAME_4, ...), and place them in its row: the row
  * goes in only where the package has them for the list's last entry too,
  * which ours makes one more.  Addresses are the European build's; GA() maps
- * them (runtime/build_na.h). */
+ * them (runtime/build_na.h).
+ * Ported from th0mk's nfsu2-web runtime/powerunits.c (MIT). */
 #include "cpu.h"
 #include <stdio.h>
 #include <string.h>

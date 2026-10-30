@@ -25,7 +25,8 @@
  *
  * NFSU2_ALL_CARS=0 keeps the region's own cars only.  The tables are at the
  * same addresses in the European and the North American build; GA() keeps
- * them in step anyway. */
+ * them in step anyway.
+ * Ported from th0mk's nfsu2-web runtime/regional.c (MIT). */
 #include "cpu.h"
 #include <stdio.h>
 #include <stdlib.h>

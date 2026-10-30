@@ -22,7 +22,8 @@
  *
  * Here the window is 300 wake-ups (3 s).  A late wake-up still raises the
  * margin at once.  Original: 3000 (30 s).  The addresses are the same in the
- * European and the North American build; GA() keeps them in step anyway. */
+ * European and the North American build; GA() keeps them in step anyway.
+ * Ported from th0mk's nfsu2-web runtime/sndlead.c (MIT). */
 #include "cpu.h"
 
 #define WINDOW_TICKS 300

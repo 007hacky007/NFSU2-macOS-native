@@ -11,7 +11,8 @@
  * constant from memory each time (MRF32(0x7a66bcu)), so one write at start
  * is all.  The mod's other setting, FancyShadowsEnabled (0x8026b8), only
  * writes the game's own default, 1.  Garages draw their shadow elsewhere.
- * Addresses are the European build's; GA() maps them (runtime/build_na.h). */
+ * Addresses are the European build's; GA() maps them (runtime/build_na.h).
+ * Ported from th0mk's nfsu2-web runtime/carshadow.c (MIT). */
 #include "cpu.h"
 #include <stdio.h>
 

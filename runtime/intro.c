@@ -44,7 +44,8 @@
  * SkipIntro relies on).  Every screen then ends as after a full play.
  * original: none of this.  Story, tutorial and region movies (IG_PlayMovie)
  * are never touched; NOMOVIES=1 (fileio.c) still skips every movie.
- * Addresses are the European build's; GA() maps them (runtime/build_na.h). */
+ * Addresses are the European build's; GA() maps them (runtime/build_na.h).
+ * Ported from th0mk's nfsu2-web runtime/intro.c (MIT). */
 #include "cpu.h"
 #include <stdio.h>
 #include <stdlib.h>
