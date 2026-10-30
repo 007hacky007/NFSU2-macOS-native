@@ -37,7 +37,8 @@
  * (the player is stopped by the package teardown, 0x511bc0, which posts
  * nothing).
  * off: the movie player's start (0x566030, called by the FE movie object
- * 0x566250 with "<dir>MOVIES\<name>.vp6") posts 0xc3960eb9 at once for the
+ * 0x566250 with "<dir>MOVIES\<name>.vp6", in the European build
+ * "<name>_<language>.vp6") posts 0xc3960eb9 at once for the
  * boot movies instead of opening them, as 0x566030 itself does when
  * [0x8650a4] is set (and 0x566250 for a missing file, which WidescreenFix's
  * SkipIntro relies on).  Every screen then ends as after a full play.
@@ -49,6 +50,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <ctype.h>
 
 void metal_fill_keyboard(unsigned char *dst, unsigned n);
 void gamepad_fill(unsigned char *dst);
@@ -188,7 +190,11 @@ static int boot_movie(uint32_t path){
     for (const char *q = p; *q; q++) if (*q == '\\' || *q == '/') b = q + 1;
     size_t l = strlen(b);
     if (l > 4 && !strcasecmp(b + l - 4, ".vp6")) l -= 4;
-    static const char *const names[] = { "ealogo", "THX_logo", "THX_logo_fr", "PSA", "FMVOpening" };
+    /* the European exe asks for the language's own first (ealogo_fr.vp6,
+     * PSA_fr.vp6) and plays the plain one if that is missing */
+    if (l > 3 && b[l - 3] == '_' && isalpha((unsigned char)b[l - 2]) && isalpha((unsigned char)b[l - 1])
+        && strncasecmp(b, "blank", 5)) l -= 3;
+    static const char *const names[] = { "ealogo", "THX_logo", "PSA", "FMVOpening" };
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
         if (strlen(names[i]) == l && !strncasecmp(b, names[i], l)) return 1;
     return l == 5 && !strncasecmp(b, "blank", 5) && !MR8(BOOT_DONE);
@@ -197,7 +203,13 @@ static int boot_movie(uint32_t path){
 /* 0x566030(path, 1, flags), cdecl: start the movie player */
 void sub_00566030_orig(CPU *c);
 void sub_00566030(CPU *c){
-    if (intro_mode() == INTRO_OFF && boot_movie(MR32(c->esp + 4u))){
+    intro_mode();
+    if (g_log){
+        uint32_t p = MR32(c->esp + 4u);
+        fprintf(stderr, "intro: frame %ld, movie start %s\n", metal_frames(),
+                p && mem_is_committed(p) ? (const char *)(g_mem + p) : "?");
+    }
+    if (g_mode == INTRO_OFF && boot_movie(MR32(c->esp + 4u))){
         if (g_log) fprintf(stderr, "intro: frame %ld, movie not played (off)\n", metal_frames());
         /* as 0x56603a: FEManager (0x8637b0) ->QueueMessage(0xc3960eb9, 0)
          * (thiscall, ret 8); ecx comes back as it was (push/pop ecx) */
