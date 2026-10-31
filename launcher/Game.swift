@@ -98,6 +98,7 @@ enum PictureOptions {
         PictureOption(key: "LauncherSharpening", title: "Sharpening", env: "SHARPEN",
                       choices: [("Off, as on PC (original)", ""), ("Low", "50"), ("High", "100")]),
     ]
+    static let dataMods = "LauncherDataMods"       // ids of the turned-on data mods (DataMods.swift)
 }
 
 enum Locator {
