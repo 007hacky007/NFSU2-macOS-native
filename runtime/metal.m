@@ -4535,14 +4535,17 @@ static long scr_redirect_plan(int rb, id<MTLTexture> scr, unsigned *outT){
 #endif
 }
 
-/* ---- HUD ANCHORING (HUDPOS=1) ---------------------------------------------
+/* ---- HUD ANCHORING (HUDPOS=1 or full; com.c com_hudpos) --------------------
  * The game lays its HUD out for 640x480; on a wider screen HUDFIX squeezes it
- * into the centered 4:3 area (round gauges stay round).  With HUDPOS the
+ * into the centered 4:3 area (round gauges stay round).  With HUDPOS=1 the
  * elements on the left go to the left edge and the ones on the right to the
- * right edge, still unstretched.  com.c hands over each HUD draw's 4:3 clip
- * rectangle (only while the world is loaded); before a frame is encoded the
- * draws are joined into elements (below) and each element is moved as one
- * piece, so a text, a gauge, a panel or the mirror never splits. */
+ * right edge, still unstretched; with HUDPOS=full every element moves out in
+ * proportion to its distance from the middle (its centre lands where a HUD
+ * stretched to the full width would have it), still unstretched.  com.c
+ * hands over each HUD draw's 4:3 clip rectangle (only while the world is
+ * loaded); before a frame is encoded the draws are joined into elements
+ * (below) and each element is moved as one piece, so a text, a gauge, a
+ * panel or the mirror never splits. */
 static int g_nhud_ok = 0; static float g_nhud[4];
 void metal_set_next_hud(float x0, float x1, float y0, float y1){
     g_nhud[0] = x0; g_nhud[1] = x1; g_nhud[2] = y0; g_nhud[3] = y1; g_nhud_ok = 1;
@@ -4552,9 +4555,12 @@ static _Atomic unsigned long long g_hud_moved = 0, g_hud_kept = 0;
  * overlap or touch (a song box with its frame pieces and text, a gauge with its
  * needle and digits, the mirror with its frame, a 9-piece panel with its
  * contents) form one element, found with a union-find over the frame's HUD
- * draws.  An element crossing the middle stays; one on the left goes to the
- * left edge, one on the right to the right edge.  If elements chain across
- * the middle the result is the old centered layout, never a split element. */
+ * draws.  Edges: an element crossing the middle stays; one on the left goes
+ * to the left edge, one on the right to the right edge.  Full: an element
+ * centred at c (4:3 clip units) moves by c * (1 - asp), so a centred one
+ * (mirror, pause menu, results table) stays where it is.  If elements chain
+ * across the middle the result is the old centered layout (edges), never a
+ * split element. */
 #define HUD_MAXN 1536
 static int hud_find(int *par, int x){ while (par[x] != x){ par[x] = par[par[x]]; x = par[x]; } return x; }
 static void hud_anchor_plan(int rb){
@@ -4563,6 +4569,7 @@ static void hud_anchor_plan(int rb){
     for (unsigned i = 0; i < n; i++) D[i].xsh = 0.f;
     if (!(asp < 0.999f)) return;
     float sh = 1.f - asp;                       /* the 4:3 edge -> the screen edge */
+    int com_hudpos(void); int full = com_hudpos() == 2;   /* com.c HUDPOS_FULL */
     static unsigned idx[HUD_MAXN]; static int par[HUD_MAXN]; static float bb[HUD_MAXN][4];
     int m = 0;
     for (unsigned i = 0; i < n; i++){
@@ -4593,7 +4600,8 @@ static void hud_anchor_plan(int rb){
     for (int a = 0; a < m; a++){
         int r = hud_find(par, a);
         float x0 = bb[r][0], x1 = bb[r][1], c = (x0 + x1) * 0.5f, sx = 0.f;
-        if (!(x0 < -0.15f && x1 > 0.15f)){      /* not crossing the middle */
+        if (full){ if (fabsf(c) > 0.01f) sx = c * sh; }
+        else if (!(x0 < -0.15f && x1 > 0.15f)){ /* not crossing the middle */
             if (c < -0.25f) sx = -sh; else if (c > 0.25f) sx = sh;
         }
         D[idx[a]].xsh = sx;
@@ -7758,7 +7766,7 @@ void metal_run_main_loop(void){
         fprintf(stderr, "metal: render targets released after Reset: %lu (used afterwards: texture %lu, target %lu)\n",
                 g_rt_freed, g_freed_use_smp, g_freed_use_tgt);
         if (atomic_load(&g_hud_moved) || atomic_load(&g_hud_kept))
-            fprintf(stderr, "metal: HUD anchoring: %llu draws moved to the edges, %llu kept\n",
+            fprintf(stderr, "metal: HUD anchoring: %llu draws moved outwards, %llu kept\n",
                     atomic_load(&g_hud_moved), atomic_load(&g_hud_kept));
         fprintf(stderr, "metal: Z surface: %llu passes without Z, %llu passes size mismatch (scratch)\n",
                 (unsigned long long)g_z_null, (unsigned long long)g_z_mismatch);

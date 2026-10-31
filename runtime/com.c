@@ -1360,7 +1360,21 @@ static int ortho_full_width(const VSConst *vsk, int cx, const VtxView *vv){
      * loading screen, y -1..1 or larger) keeps its 4:3 shape. */
     return lo <= -0.98f && hi >= 0.98f && (yhi - ylo) < 1.9f && yhi > -1.f && ylo < 1.f;
 }
-static int hudpos_on(void){ static int v = -1; if (v < 0){ const char *e = ENVC("HUDPOS"); v = (e && *e == '1'); } return v; }
+/* HUD layout on wide screens (the launcher's HUD picker), HUDPOS=
+ *   unset or other  the 640x480 HUD squeezed into the 4:3 middle (HUDFIX): as designed
+ *   1 or edges      elements on the left to the left screen edge, on the right to
+ *                   the right edge (metal.m HUD ANCHORING)
+ *   full            every element moved out in proportion to its distance from the
+ *                   middle, so the layout spans the full width; shapes stay unstretched
+ * Only while the game world is loaded (TheWorld); the menus keep the 4:3 middle. */
+enum { HUDPOS_43, HUDPOS_EDGES, HUDPOS_FULL };
+int com_hudpos(void){
+    static int v = -1;
+    if (v < 0){ const char *e = ENVC("HUDPOS"); v = HUDPOS_43;
+        if (e && (!strcmp(e, "1") || !strcmp(e, "edges"))) v = HUDPOS_EDGES;
+        else if (e && !strcmp(e, "full")) v = HUDPOS_FULL; }
+    return v;
+}
 static const VSConst *aspect_apply(const VSConst *vsk, const VSProg *prog, const VtxView *vv){
     if (g_aspfix == 1.f || !prog) return vsk;
     unsigned vs = g_cur_vs;
@@ -1406,10 +1420,10 @@ static const VSConst *aspect_apply(const VSConst *vsk, const VSProg *prog, const
                               (long)g_present_no, vs, g_cur_ps_id, g_tex_stage[0], vv->nv,
                               (double)g_wide_ylo, (double)g_wide_yhi); } }
               return vsk; }
-          /* HUDPOS=1 (see metal.m HUD ANCHORING): hand the draw's 4:3 clip-space
-           * rectangle to the renderer, which moves the HUD elements to the screen
-           * edges per element.  Only while the game world is loaded (TheWorld). */
-          if (hf && hudpos_on() && vv && vv->vp && vv->nv && vv->nv <= 4096u && vv->stride && vv->p_off >= 0
+          /* HUDPOS (see com_hudpos): hand the draw's 4:3 clip-space rectangle to
+           * the renderer, which moves the HUD per element (metal.m HUD
+           * ANCHORING).  Only while the game world is loaded (TheWorld). */
+          if (hf && com_hudpos() != HUDPOS_43 && vv && vv->vp && vv->nv && vv->nv <= 4096u && vv->stride && vv->p_off >= 0
               && (vv->p_type == 2 || vv->p_type == 3)
               && mem_is_committed(GA(0x00890080u) + 3u) && MR32(GA(0x00890080u))){
               const float *r = vsk->f[cx], *ry = vsk->f[cx + 1];

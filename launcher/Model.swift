@@ -5,6 +5,32 @@ import Darwin
 final class LauncherModel: ObservableObject {
     enum Engine: String { case original, hd }
 
+    /// The race HUD on screens wider than 4:3 (engine: com.c com_hudpos, metal.m HUD ANCHORING).
+    enum HUDLayout: String, CaseIterable {
+        case original = "43", edges, full
+        var label: String {
+            switch self {
+            case .original: return "4:3 middle (original)"
+            case .edges: return "Screen edges"
+            case .full: return "Full width"
+            }
+        }
+        var note: String {
+            switch self {
+            case .original: return "The HUD stays in the 4:3 middle of the screen, as the game was made."
+            case .edges: return "The minimap moves to the left edge and the gauges to the right edge."
+            case .full: return "Every part of the HUD moves out with the screen's width, keeping its shape."
+            }
+        }
+        var hudpos: String? {
+            switch self {
+            case .original: return nil
+            case .edges: return "1"
+            case .full: return "full"
+            }
+        }
+    }
+
     struct Job {
         var phase: String
         var done: Int64 = 0
@@ -19,7 +45,7 @@ final class LauncherModel: ObservableObject {
     private var engineForced = false     // NFSU2_ENGINE: this start only, not saved
     @Published var fullscreen: Bool { didSet { defaults.set(fullscreen, forKey: Prefs.fullscreen) } }
     @Published var showAtStartup: Bool { didSet { defaults.set(showAtStartup, forKey: Prefs.showAtStartup) } }
-    @Published var wideHUD: Bool { didSet { defaults.set(wideHUD, forKey: Prefs.wideHUD) } }
+    @Published var hud: HUDLayout { didSet { defaults.set(hud.rawValue, forKey: Prefs.hud) } }
     private var setHUDPOS = false        // HUDPOS was set by us (not by the caller)
     @Published var job: Job? = nil
     @Published var notice: String? = nil
@@ -50,7 +76,9 @@ final class LauncherModel: ObservableObject {
         engineForced = ProcessInfo.processInfo.environment["NFSU2_ENGINE"] != nil
         fullscreen = defaults.bool(forKey: Prefs.fullscreen)
         showAtStartup = defaults.bool(forKey: Prefs.showAtStartup)
-        wideHUD = defaults.bool(forKey: Prefs.wideHUD)
+        // Not chosen yet: the old switch decides.  An unknown saved value: the original.
+        if let v = defaults.string(forKey: Prefs.hud) { hud = HUDLayout(rawValue: v) ?? .original }
+        else { hud = defaults.bool(forKey: Prefs.wideHUD) ? .edges : .original }
     }
 
     var location: GameLocation? {
@@ -112,10 +140,9 @@ final class LauncherModel: ObservableObject {
         if !engineForced { defaults.set(engine.rawValue, forKey: Prefs.engine) }
         defaults.synchronize()
         if !fromEnv { setenv("NFSU2_DATA", loc.exe.path, 1) }
-        // HUD at the screen edges (engine: metal.m HUD ANCHORING).  A HUDPOS given by
-        // the caller wins; otherwise it follows the switch.
+        // The HUD layout.  A HUDPOS given by the caller wins; otherwise it follows the picker.
         if setHUDPOS || env["HUDPOS"] == nil {
-            if wideHUD { setenv("HUDPOS", "1", 1); setHUDPOS = true }
+            if let v = hud.hudpos { setenv("HUDPOS", v, 1); setHUDPOS = true }
             else if setHUDPOS { unsetenv("HUDPOS"); setHUDPOS = false }
         }
         var e = engine

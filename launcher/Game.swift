@@ -67,7 +67,8 @@ enum Prefs {
     // Launcher only.
     static let engine = "LauncherEngine"           // "original" | "hd"
     static let showAtStartup = "LauncherShowAtStartup"
-    static let wideHUD = "LauncherWideHUD"         // HUDPOS=1 for the engine
+    static let hud = "LauncherHUD"                 // LauncherModel.HUDLayout: HUDPOS for the engine
+    static let wideHUD = "LauncherWideHUD"         // before the picker: true = edges
 }
 
 enum Locator {
