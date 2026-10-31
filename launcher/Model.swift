@@ -78,14 +78,14 @@ final class LauncherModel: ObservableObject {
         reflectDetail = defaults.bool(forKey: Prefs.reflectDetail)
         let d = UserDefaults.standard
         picture = PictureOptions.all.map { o in min(max(d.integer(forKey: o.key), 0), o.choices.count - 1) }
-    }
-
-    private func savePicture() {
-        for (o, i) in zip(PictureOptions.all, picture) { defaults.set(i, forKey: o.key) }
         modsOn = Set(defaults.stringArray(forKey: Prefs.dataMods) ?? [])
         let st = ProcessInfo.processInfo.environment["NFSU2_MODS_STORE"] ?? ""
         modStore = st.isEmpty ? DataMods.defaultStore : URL(fileURLWithPath: st)
         refreshMods()
+    }
+
+    private func savePicture() {
+        for (o, i) in zip(PictureOptions.all, picture) { defaults.set(i, forKey: o.key) }
     }
 
     var location: GameLocation? {

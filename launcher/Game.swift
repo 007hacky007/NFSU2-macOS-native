@@ -75,6 +75,7 @@ enum Prefs {
     static let reflectSky = "LauncherReflectSky"   // NFSU2_REFLECT_SKY=1
     static let reflectLights = "LauncherReflectLights"   // NFSU2_REFLECT_LIGHTS=1
     static let reflectDetail = "LauncherReflectDetail"   // NFSU2_REFLECT_DETAIL=1
+    static let dataMods = "LauncherDataMods"       // ids of the turned-on data mods (DataMods.swift)
 }
 
 /// The "Picture" card: optional settings, each passed to the engine as an environment
@@ -98,7 +99,6 @@ enum PictureOptions {
         PictureOption(key: "LauncherSharpening", title: "Sharpening", env: "SHARPEN",
                       choices: [("Off, as on PC (original)", ""), ("Low", "50"), ("High", "100")]),
     ]
-    static let dataMods = "LauncherDataMods"       // ids of the turned-on data mods (DataMods.swift)
 }
 
 enum Locator {
