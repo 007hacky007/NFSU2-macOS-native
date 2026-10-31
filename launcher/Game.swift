@@ -76,6 +76,29 @@ enum Prefs {
     static let reflectLights = "LauncherReflectLights"   // NFSU2_REFLECT_LIGHTS=1
     static let reflectDetail = "LauncherReflectDetail"   // NFSU2_REFLECT_DETAIL=1
     static let dataMods = "LauncherDataMods"       // ids of the turned-on data mods (DataMods.swift)
+
+    /// Each game option with its value in the original, unmodified game: Settings ›
+    /// Restore Original Game sets them all.  A new option adds its line here.  (The
+    /// game folder, full screen and showAtStartup are not game options.)
+    static let originalGame: [OriginalValue] = [
+        OriginalValue(\.engine, .original),
+        OriginalValue(\.wideHUD, false),
+        OriginalValue(\.reflections, .original),
+        OriginalValue(\.reflectSky, false),
+        OriginalValue(\.reflectLights, false),
+        OriginalValue(\.reflectDetail, false),
+        OriginalValue(\.picture, Array(repeating: 0, count: PictureOptions.all.count)),
+    ]
+}
+
+/// An option of LauncherModel and the value that gives the original game.
+struct OriginalValue {
+    let restore: (LauncherModel) -> Void
+    let isSet: (LauncherModel) -> Bool
+    init<T: Equatable>(_ option: ReferenceWritableKeyPath<LauncherModel, T>, _ value: T) {
+        restore = { $0[keyPath: option] = value }
+        isSet = { $0[keyPath: option] == value }
+    }
 }
 
 /// The "Picture" card: optional settings, each passed to the engine as an environment
