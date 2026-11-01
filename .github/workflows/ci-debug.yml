@@ -1,0 +1,40 @@
+name: CI debug
+on:
+  push:
+    branches: [ci-debug]
+jobs:
+  debug:
+    runs-on: macos-15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Environment
+        run: |
+          sw_vers; uname -m; swift --version; python3 --version; which python3
+          /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate || true
+          /usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode || true
+          /usr/libexec/ApplicationFirewall/socketfilterfw --getblockall || true
+          sysctl -n hw.ncpu hw.memsize
+      - name: Local web server
+        run: |
+          mkdir -p /tmp/www && echo hello > /tmp/www/a.txt
+          (cd /tmp/www && exec python3 -I -m http.server 28111 --bind 127.0.0.1) & S=$!
+          for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -m 2 -o /dev/null -w "try $i: %{http_code} connect %{time_connect}s total %{time_total}s\n" http://127.0.0.1:28111/a.txt && break; sleep 1; done
+          kill $S || true
+      - name: roam_unit verbose
+        run: |
+          python3 - <<'PY'
+          s = open('tests/roam_unit.sh').read()
+          s = s.replace("trap 'kill $FPID 2>/dev/null; rm -rf \"$T\"' EXIT HUP INT TERM",
+                        "trap 'kill $FPID 2>/dev/null; for f in \"$T\"/*.txt; do echo \"=== $f\"; tail -40 \"$f\"; done' EXIT HUP INT TERM")
+          open('/tmp/roam_debug.sh', 'w').write(s)
+          PY
+          cp /tmp/roam_debug.sh tests/roam_debug.sh
+          bash tests/roam_debug.sh || true
+      - name: texture_packs verbose
+        run: bash tests/texture_packs.sh || true
