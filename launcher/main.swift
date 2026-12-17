@@ -14,7 +14,7 @@
 //   NFSU2_SKIP_LAUNCHER=1        start the engine without showing the window
 //   NFSU2_ENGINE=original|hd     engine choice for this start
 //   NFSU2_LAUNCHER_SNAPSHOT=x.png  draw the window into a PNG and quit (never shown)
-//   NFSU2_LAUNCHER_STATE=ready|notfound|unsupported|embedded|copying|done   fake state for the snapshot
+//   NFSU2_LAUNCHER_STATE=ready|notfound|unsupported|embedded|copying|done|quickchat   fake state for the snapshot
 //   NFSU2_LAUNCHER_TEST=portable:<game folder>:<destination.app>   build a portable copy, quit
 //   NFSU2_LAUNCHER_TEST=play     window off screen, press Play after a second (tests the
 //                                normal path: window open -> Play -> engine)
@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         if let s = env["NFSU2_LAUNCHER_STATE"] { fakeState(s) }
         buildMenu()
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 824),
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 914),
                          styleMask: [.titled, .closable, .miniaturizable],
                          backing: .buffered, defer: false)
         w.titlebarAppearsTransparent = true
@@ -103,6 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case "embedded": model.game = .ready(GameLocation(exe: exe, embedded: true))
         case "copying":
             model.job = LauncherModel.Job(phase: "Copying the game files…", done: 612_000_000, total: 1_430_000_000)
+        case "quickchat":
+            model.game = .ready(GameLocation(exe: exe, embedded: false))
+            model.editingQuickChat = true
         case "done":
             var j = LauncherModel.Job(phase: "", done: 1, total: 1)
             j.result = URL(fileURLWithPath: "/Applications/NFSU2 Portable.app")

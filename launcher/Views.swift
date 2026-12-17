@@ -209,6 +209,7 @@ struct MultiplayerCard: View {
                     .font(.system(size: 11)).foregroundColor(Theme.dim)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(model.freeRoam == .off ? 0.5 : 1)
+                QuickChatRow(model: model)
             }
             .disabled(!model.online).opacity(model.online ? 1 : 0.5)
         }
@@ -330,12 +331,13 @@ struct LauncherView: View {
                     Button("Play") { model.play() }
                         .buttonStyle(PrimaryButtonStyle())
                         .keyboardShortcut(.defaultAction)
-                        .disabled(!model.isReady || model.job != nil)
+                        .disabled(!model.isReady || model.job != nil || model.editingQuickChat)
                 }
             }
             .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 18)
             if let j = model.job { JobOverlay(model: model, job: j) }
+            if model.editingQuickChat { QuickChatEditor(model: model) }
         }
-        .frame(width: 560, height: 824)
+        .frame(width: 560, height: 914)
     }
 }

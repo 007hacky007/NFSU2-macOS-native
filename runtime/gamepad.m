@@ -18,6 +18,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "gametools.h"
 
 int  gamepad_present(void);
 void gamepad_fill(unsigned char *dst);
@@ -126,6 +127,7 @@ void gamepad_fill(unsigned char *dst){
         for (int i = 0; i < 8; i++) a[i] = ax10k(g_fake_ax[i]);
         for (int i = 0; i < 16; i++) btn[i] = g_fake_btn[i] ? 0x80 : 0;
         if (g_fake_pov >= 0) pov[0] = (uint32_t)g_fake_pov;
+        gametools_filter_pad(a, btn);
         return;
     }
     GCController *c = g_ctl;
@@ -148,6 +150,7 @@ void gamepad_fill(unsigned char *dst){
         g.leftShoulder, g.rightShoulder, g.buttonOptions, g.buttonMenu,
         g.leftThumbstickButton, g.rightThumbstickButton };
     for (int i = 0; i < 10; i++) if (bs[i] && bs[i].pressed){ btn[i] = 0x80; g_pressed++; }
+    gametools_filter_pad(a, btn);              /* quick chat's right stick (gametools.m) */
 }
 
 void gamepad_report(void){

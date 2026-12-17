@@ -71,9 +71,14 @@ enum Prefs {
     static let online = "LauncherOnline"           // LAN and Online through a server
     static let server = "LauncherServer"
     static let playerName = "LauncherPlayerName"
-    static let freeRoam = "LauncherFreeRoam"       // "off" | "solid" | "ghost"
     static let roamRoom = "LauncherRoamRoom"
+    static let quickChat = "LauncherQuickChat"     // NFSU2_ROAM_SAY=1 for the engine
+    static let quickChatGroups = "LauncherQuickChatGroups"     // [String] x 4 (also Game Tools')
+    static let quickChatPhrases = "LauncherQuickChatPhrases"   // [Int] x 16, phrase numbers (also Game Tools')
+    // Also written by the engine's Game Tools panel (runtime/gametools.m) while the game runs.
+    static let freeRoam = "LauncherFreeRoam"       // "off" | "solid" | "ghost"
     static let roamCrew = "LauncherRoamCrew"
+    static let roamCrewColours = "LauncherRoamCrewColours"     // "rrggbb,..." for the crews in order
 }
 
 /* Online play goes through a relay server (th0mk's nfsu2-web server, the only
@@ -111,6 +116,16 @@ enum OnlineSettings {
      * shows no others), empty for none */
     static func validTag(_ text: String) -> Bool {
         text.utf8.count <= 24 && text.utf8.allSatisfy { (32...126).contains($0) }
+    }
+    /* crews: up to four such names by commas (Game Tools sets up to four) */
+    static func validCrews(_ text: String) -> Bool {
+        let parts = text.split(separator: ",", omittingEmptySubsequences: false)
+        return parts.count <= 4 && parts.allSatisfy { validTag($0.trimmingCharacters(in: .whitespaces)) }
+    }
+    /* the crews' colours as Game Tools keeps them: rrggbb by commas */
+    static func validColours(_ text: String) -> Bool {
+        let parts = text.split(separator: ",", omittingEmptySubsequences: false)
+        return !text.isEmpty && parts.count <= 4 && parts.allSatisfy { $0.count == 6 && $0.allSatisfy { $0.isHexDigit } }
     }
 }
 

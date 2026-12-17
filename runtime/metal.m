@@ -18,6 +18,7 @@
 #import <Metal/Metal.h>
 #include "enhance.h"
 #include "perflog.h"
+#include "gametools.h"
 #include <stdatomic.h>
 #include <math.h>
 #include <string.h>
@@ -6137,6 +6138,7 @@ void metal_run_main_loop(void){
         win_apply_size(rw, rh);
         [g_win center];
         [g_win setAcceptsMouseMovedEvents:YES];
+        gametools_install(g_win);            /* free roam with others: Game Tools, quick chat (gametools.m) */
         /* NOFOCUS=1: open in the background, DON'T take focus from the app the user is
          * working in (for automated test/measurement runs). */
         if (ENVC("NOFOCUS") && ENVC("NOFOCUS")[0] != '0'){
@@ -6247,6 +6249,7 @@ void metal_run_main_loop(void){
                                                   dequeue:YES])){
                     NSEventType et = [ev type];
                     if (et == NSEventTypeKeyDown || et == NSEventTypeKeyUp){
+                        if (gametools_key(ev)) continue;   /* quick chat's keys, typing in Game Tools */
                         /* Cmd shortcuts must go to the menu, NOT TO THE GAME:
                          * otherwise Cmd-Q doesn't work.  The game itself doesn't
                          * use Cmd, no conflict. */

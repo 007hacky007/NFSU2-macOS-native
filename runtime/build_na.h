@@ -271,6 +271,8 @@
 #define GA_0x00870980u 0x00870980u   /* operand pair */
 #define GA_0x00870984u 0x00870984u   /* operand pair */
 #define GA_0x008763f1u 0x008763f1u   /* operand pair */
+#define GA_0x00883da0u 0x00883da0u   /* operand pair */
+#define GA_0x00883da4u 0x00883da4u   /* operand pair */
 #define GA_0x0088f298u 0x0088f298u   /* operand pair */
 #define GA_0x00890080u 0x00890080u   /* operand pair */
 #define GA_0x008900acu 0x008900acu   /* operand pair */
