@@ -502,6 +502,21 @@ static void label_put(int row, const char *txt){
 static int g_cur_row = -1;             /* the game's active row (-1 = unknown) */
 static int g_row4_on = 1;              /* is the 4K row selectable (see modes_refresh) */
 static int modemap_on(void){ return !ENVC("NOWIDE"); }
+/* NFSU2_RENDER: the Screen row's size relative to the view's pixels (1 = 1:1).
+ * "scale:<f>" or "<f>", 0.25..2; "backing" or nothing = 1. */
+static double render_scale(void){
+    static double f = 0.0;
+    if (f > 0.0) return f;
+    f = 1.0;
+    const char *e = ENVC("NFSU2_RENDER");
+    if (e && *e && strcasecmp(e, "backing")){
+        double v = atof(!strncasecmp(e, "scale:", 6) ? e + 6 : e);
+        if (v >= 0.25 && v <= 2.0) f = v;
+        else fprintf(stderr, "com: NFSU2_RENDER=%s ignored (scale:0.25 .. scale:2)\n", e);
+    }
+    if (f != 1.0) fprintf(stderr, "com: resolution scale %.0f%% of the window's pixels (Screen row)\n", f * 100.0);
+    return f;
+}
 /* The rows are generated from the VIEW's (window / fullscreen) aspect ratio:
  * "1080p" = 1080 lines at the view's aspect ratio.  This way the drawing surface
  * fills the window without bars, and the resolution only changes quality.  The
@@ -517,9 +532,19 @@ static void modes_refresh(void){
         unsigned hh = hts[i], ww = (unsigned)((double)hh * vw / vh + 0.5) & ~1u;
         g_modes[i][0] = ww; g_modes[i][1] = hh;
     }
-    double dw = vw, dh = vh;
+    /* NFSU2_RENDER=scale:<f> (0.25..2, the launcher's resolution scale): the
+     * Screen row is the view's pixels times f, so the game draws its 3D world
+     * (and HUD) at that fraction and the window shows it scaled.  NFSMAXPIX
+     * bounds the size at a scale of 1 and below; a scale above 1 is chosen to
+     * go beyond it and multiplies the bounded size, up to 8192 a side.
+     * Ported from th0mk's nfsu2-web runtime/com.c and widescreen.c (MIT). */
+    double rf = render_scale(), up = rf > 1.0 ? rf : 1.0;
+    double dw = vw * rf / up, dh = vh * rf / up;
     const char *mp = ENVC("NFSMAXPIX"); double maxpix = (mp && *mp) ? atof(mp) : 9.0e6;
     if (maxpix > 1.0e5 && dw * dh > maxpix){ double k = sqrt(maxpix / (dw * dh)); dw *= k; dh *= k; }
+    dw *= up; dh *= up;
+    if (dw > 8192.0 || dh > 8192.0){ double k = 8192.0 / (dw > dh ? dw : dh); dw *= k; dh *= k; }
+    if (dw < 640.0 || dh < 480.0){ double k = fmax(640.0 / dw, 480.0 / dh); dw *= k; dh *= k; }
     unsigned w = (unsigned)dw & ~1u, h = (unsigned)dh & ~1u;
     g_modes[ROW_NATIVE][0] = w; g_modes[ROW_NATIVE][1] = h;
     /* The 4K row only if the screen can show it (screen row >= 2160).

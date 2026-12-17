@@ -5871,12 +5871,31 @@ static void ks_engel(int on){
     fprintf(stderr, "app: system shortcuts %s (%d)\n", on ? "disabled (game in front)" : "re-enabled", n);
 }
 
+/* lifecycle.c: quitting and app activation are handed to the game as window
+ * messages (WM_CLOSE, WM_ACTIVATE / WM_ACTIVATEAPP), the way Windows does. */
+void lifecycle_request_quit(const char *why);
+void lifecycle_set_active(int on, const char *why);
+void lifecycle_tick(void);
+
 @interface NfsuDelegate : NSObject <NSApplicationDelegate, NSWindowDelegate> @end
 @implementation NfsuDelegate
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)s { (void)s; return YES; }
+/* The close button is a WM_CLOSE: the window stays until the game has shut
+ * itself down (its ExitProcess ends the draw loop, win32.c guest_exit_now). */
 - (BOOL)windowShouldClose:(NSWindow *)w { (void)w;
-    fprintf(stderr, "app: window closed -> exit\n");
-    atomic_store(&g_should_quit, 1); return YES; }
+    lifecycle_request_quit("window close button");
+    return NO; }
+/* In the background the game pauses like on Windows (lifecycle.c); a
+ * minimized window too (WM_SIZE / IsIconic there, an inactive app here). */
+- (void)applicationDidBecomeActive:(NSNotification *)n { (void)n;
+    if (g_win && [g_win isMiniaturized]) return;          /* still in the Dock */
+    lifecycle_set_active(1, "app became active"); }
+- (void)applicationDidResignActive:(NSNotification *)n { (void)n;
+    lifecycle_set_active(0, "app resigned active"); }
+- (void)windowDidMiniaturize:(NSNotification *)n { (void)n;
+    lifecycle_set_active(0, "window minimized"); }
+- (void)windowDidDeminiaturize:(NSNotification *)n { (void)n;
+    if ([NSApp isActive]) lifecycle_set_active(1, "window restored"); }
 /* When the user enlarges the window or goes fullscreen the content size changes;
  * if the mouse mapping doesn't know, the cursor drifts. */
 /* On entering fullscreen measure the content area, save the preference and make
@@ -5910,15 +5929,16 @@ static void ks_engel(int on){
     atomic_store(&g_cont_w, (int)c.width);
     atomic_store(&g_cont_h, (int)c.height); }
 /* Cmd-Q: DON'T terminate directly.  Cutting the guest thread off in the middle
- * leads to a shutdown race (see sub_0050d510).  We tell the draw loop to "stop"
- * and return CANCEL; when the loop exits main() writes the report and ends.
+ * leads to a shutdown race (see sub_0050d510).  The game gets a WM_CLOSE and
+ * shuts itself down (lifecycle.c); its ExitProcess stops the draw loop, and
+ * when the loop exits main() writes the report and ends.  We return CANCEL.
  *
  * LATER was tried and is UNUSABLE: while waiting for the reply AppKit runs its
  * OWN run loop, our draw loop never returns -> shutdown hangs.  Cancel's only
  * side effect is a warning on logout; the app exits by itself right after anyway. */
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)s {
-    (void)s; fprintf(stderr, "app: quit request (Cmd-Q / Dock)\n");
-    atomic_store(&g_should_quit, 1); return NSTerminateCancel; }
+    (void)s; lifecycle_request_quit("Cmd-Q / Dock / logout");
+    return NSTerminateCancel; }
 @end
 
 #if NFS_ENHANCED
@@ -6163,6 +6183,7 @@ void metal_run_main_loop(void){
         while (!atomic_load(&g_should_quit)){
             if (quitat && atomic_load(&g_frames_drawn) >= quitat){
                 atomic_store(&g_should_quit, 1); break; }
+            lifecycle_tick();
             rt_free_pending();
             /* FSFAKE=<frame>[,...]: simulate the fullscreen transition from the GAME's point of
              * view without touching the window (view = screen size, device lost);

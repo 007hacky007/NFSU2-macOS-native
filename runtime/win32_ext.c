@@ -277,6 +277,9 @@ static void wm_push(uint32_t m, uint32_t wp, uint32_t lp){
     g_wmq[g_wmq_tail].msg = m; g_wmq[g_wmq_tail].wp = wp; g_wmq[g_wmq_tail].lp = lp;
     g_wmq_tail = nx;
 }
+/* lifecycle.c: quit and app (de)activation as window messages (guest thread only) */
+void win32_post_message(uint32_t m, uint32_t wp, uint32_t lp){ wm_push(m, wp, lp); }
+void lifecycle_pump(void); int lifecycle_may_park(void);
 static int wm_pop(uint32_t *m, uint32_t *wp, uint32_t *lp){
     if (g_wmq_head == g_wmq_tail) return 0;
     *m = g_wmq[g_wmq_head].msg; *wp = g_wmq[g_wmq_head].wp; *lp = g_wmq[g_wmq_head].lp;
@@ -751,6 +754,24 @@ int win32_ext_call(CPU *c, const char *n, uint32_t *out){
         /* MSG: +0 hwnd +4 message +8 wParam +12 lParam +16 time +20 pt */
         uint32_t pm=A(c,0), m=0, wp=0, lp=0;
         int remove = !strcmp(n,"GetMessageA") ? 1 : (A(c,4) & 1u);
+        /* Quit requests and app (de)activation (WM_CLOSE, WM_ACTIVATE(APP),
+         * lifecycle.c) join the queue here, once the game window exists. */
+        if (g_wm_activated) lifecycle_pump();
+        /* GetMessageA waits while the queue is empty, but only while the game
+         * has been told it is inactive: that is the one case where it calls it
+         * (its pump, sub_005bf1d0), and where Windows would wait too.  The
+         * guest lock is released meanwhile so the audio and timer threads keep
+         * running. */
+        if (remove && !strcmp(n,"GetMessageA") && g_wmq_head == g_wmq_tail && lifecycle_may_park()){
+            guest_yield_begin();
+            for (;;){
+                struct timespec ts = { 0, 5000000L }; nanosleep(&ts, 0);
+                guest_yield_end();
+                lifecycle_pump();
+                if (g_wmq_head != g_wmq_tail || !lifecycle_may_park()) break;
+                guest_yield_begin();
+            }
+        }
         if (g_wmq_head != g_wmq_tail){
             if (remove) wm_pop(&m,&wp,&lp);
             else { m=g_wmq[g_wmq_head].msg; wp=g_wmq[g_wmq_head].wp; lp=g_wmq[g_wmq_head].lp; }
