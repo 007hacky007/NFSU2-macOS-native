@@ -502,10 +502,37 @@ void sub_0060fab0(CPU *c){
  * read from here.  Behavior DOESN'T CHANGE: only the address is captured and
  * (in the HD build) the main view's matrices are recorded into the frame.  In
  * the original build enh_view_setup is an empty inline function.          */
+/* Photo mode (photo.c) puts its field of view (camera +0xC4, a binary angle)
+ * and tilt into the main view (1) and its road reflection (4, laid over it in
+ * screen space) for the length of the call: the camera's matrix turned about
+ * its forward axis, so the view matrix copied from it (0x4012b0), the product
+ * and the culling planes made of that agree.  The game's view space has y
+ * down (the projection's P11 is negative), so a + tilt turns the picture
+ * anticlockwise.  Ported from th0mk's nfsu2-web runtime/overrides.c (MIT). */
+int photo_view(uint16_t *fov, float *roll);
+static void view_roll(uint32_t m, float a){
+    float c = cosf(a), s = sinf(a);
+    for (uint32_t r = m; r < m + 0x40u; r += 0x10u){
+        float x = MRF32(r), y = MRF32(r + 4u);
+        MRF32(r) = x * c + y * s;
+        MRF32(r + 4u) = y * c - x * s;
+    }
+}
 void sub_005c7ed0_orig(CPU *c);
 void sub_005c7ed0(CPU *c){
     uint32_t plat = c->ecx, view = MR32(c->esp + 4u);
+    uint32_t cam = 0; uint8_t keep[0x40]; uint16_t fov = 0, fkeep = 0; float roll = 0.f;
+    if (view && mem_is_committed(view + 0x43u) && (MR32(view + 4u) == 1u || MR32(view + 4u) == 4u) &&
+        photo_view(&fov, &roll)){
+        cam = MR32(view + 0x40u);
+        if (cam && mem_is_committed(cam + 0xc5u)){
+            memcpy(keep, g_mem + cam, sizeof keep); fkeep = MR16(cam + 0xc4u);
+            MR16(cam + 0xc4u) = fov;
+            if (roll != 0.f) view_roll(cam, roll);
+        } else cam = 0;
+    }
     sub_005c7ed0_orig(c);
+    if (cam){ memcpy(g_mem + cam, keep, sizeof keep); MR16(cam + 0xc4u) = fkeep; }
     if (view && plat && mem_is_committed(view + 0x43u) && mem_is_committed(plat + 0xbfu))
         enh_view_setup(MR32(view + 4u), (const float *)(g_mem + plat),
                        MR32(view + 0x40u));

@@ -238,6 +238,10 @@ THE WINDOW
   Graphics        Original = the PC look, least power.
                   HD = smoother edges and real reflections; the Mac gets warmer.
                   "Start in full screen" (Cmd-F also switches while playing).
+  Photo mode      Off: as in the original game.  On: F12 while driving offline
+                  stops the world for a free camera; F12 again saves a picture,
+                  Esc goes back.  Elsewhere F12 saves a screenshot.
+                  "Screenshots..." shows, exports or deletes the pictures.
   Portable copy   "Make Copy..." builds one app with the game inside it
                   (about 1.4 GB) that runs on its own, e.g. on another Mac.
                   It contains the game: keep it for yourself.

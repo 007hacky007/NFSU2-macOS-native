@@ -113,7 +113,7 @@ static void stick(float x, float y, int *ox, int *oy){
     *oy = ax10k(-(y / m) * k);                 /* DirectInput: forward = negative Y */
 }
 
-void gamepad_fill(unsigned char *dst){
+static void pad_fill(unsigned char *dst){
     /* DIJOYSTATE2 = 272 bytes: lX lY lZ lRx lRy lRz, slider[2], POV[4], buttons[128], ... */
     int32_t *a = (int32_t *)dst;
     memset(dst, 0, 272);
@@ -149,6 +149,10 @@ void gamepad_fill(unsigned char *dst){
         g.leftThumbstickButton, g.rightThumbstickButton };
     for (int i = 0; i < 10; i++) if (bs[i] && bs[i].pressed){ btn[i] = 0x80; g_pressed++; }
 }
+
+/* photo mode (photo.c) reads the pad here too, and keeps it from the game while it is on */
+void photo_filter_pad(unsigned char *s);
+void gamepad_fill(unsigned char *dst){ pad_fill(dst); photo_filter_pad(dst); }
 
 void gamepad_report(void){
     if (g_pad_off) return;

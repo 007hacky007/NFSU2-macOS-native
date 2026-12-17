@@ -293,6 +293,20 @@ from scripts.
 
 ![Launcher window](screenshots/selected/launcher.png)
 
+**Photo mode** is off by default (as in the original game); turn on "Photo
+mode on F12" in the launcher (`NFSU2_PHOTO=1`). Then F12 while driving offline
+stops the world and the race clock, hides the HUD and frees the camera: WASD to
+move, E / Q up and down, arrows to turn, Shift faster, mouse drag to turn,
+right drag to pan, the wheel to come closer, `[` / `]` field of view, Z / C
+tilt, Tab orbit or free camera, R reset; on a controller the sticks move and
+turn, A saves, B leaves, X switches the camera, Y resets. F12 or Space saves a
+PNG, Esc goes back to the game. In menus and network races F12 only saves a
+screenshot. The app menu has the same commands under **Photo Mode**
+(**Cmd+Shift+P** enters it). Pictures go to
+`~/Library/Application Support/NFSU2/Screenshots` (`NFSU2_APPSUPPORT=<dir>`
+moves them); **Screenshots…** in the launcher shows them with a preview, Reveal
+in Finder, Export and Delete.
+
 `run.sh` documents the environment switches; most are diagnostics.
 
 While playing, **Cmd+Shift+D** writes the next frame as a PNG plus the full

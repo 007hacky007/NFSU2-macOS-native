@@ -25,6 +25,14 @@
 #include <time.h>
 #include <stdlib.h>
 
+/* photo mode (photo.c, photo_mac.m) */
+int  photo_enabled(void);
+void photo_filter_keys(unsigned char *k, unsigned n);
+int  photo_event(NSEvent *ev);
+void photo_pump(void);
+void photo_capture_frame(id<MTLCommandBuffer> cb, id<MTLTexture> tex);
+void photo_menu_install(NSMenu *appMenu, NSWindow *win);
+
 static NSWindow        *g_win;
 #import <ImageIO/ImageIO.h>
 #import <CoreServices/CoreServices.h>
@@ -251,6 +259,10 @@ static unsigned char mac_to_dik(unsigned short kc){
     case 0x7E: return 0xC8; /* Up      */
     case 0x38: return 0x2A; /* Shift   */
     case 0x3B: return 0x1D; /* Control */
+    /* photo mode's keys (photo.c); without it the game never had them */
+    case 0x21: return photo_enabled() ? 0x1A : 0; /* [   */
+    case 0x1E: return photo_enabled() ? 0x1B : 0; /* ]   */
+    case 0x6F: return photo_enabled() ? 0x58 : 0; /* F12 */
     default:   return 0;
     }
 }
@@ -326,6 +338,7 @@ void metal_fill_keyboard(unsigned char *dst, unsigned n){
     if (n > 256) n = 256;
     for (unsigned i = 0; i < n; i++)
         dst[i] = atomic_load(&g_keys[i]) ? 0x80 : 0x00;
+    photo_filter_keys(dst, n);
 }
 
 /* Textures are created BEFORE the window opens.  So the "usable" criterion is the
@@ -6107,6 +6120,7 @@ void metal_run_main_loop(void){
         NfsuView *view = [[NfsuView alloc] initWithFrame:frame];
         [view setWantsLayer:YES];
         [g_win setContentView:view];
+        photo_menu_install([[[NSApp mainMenu] itemAtIndex:0] submenu], g_win);
         g_layer = (CAMetalLayer *)view.layer;
         dlink_start(view);
         /* Needed so StretchRect can read from the back buffer.  FBONLY=1 (test):
@@ -6238,6 +6252,7 @@ void metal_run_main_loop(void){
                                                    inMode:NSDefaultRunLoopMode
                                                   dequeue:YES])){
                     NSEventType et = [ev type];
+                    if (photo_event(ev)) continue;
                     if (et == NSEventTypeKeyDown || et == NSEventTypeKeyUp){
                         /* Cmd shortcuts must go to the menu, NOT TO THE GAME:
                          * otherwise Cmd-Q doesn't work.  The game itself doesn't
@@ -6316,6 +6331,7 @@ void metal_run_main_loop(void){
                  * never responds to Quit. */
                 [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
                                          beforeDate:[NSDate distantPast]];
+                photo_pump();
 
                 /* AUTOKEY=<vk>[,<vk>...]: periodic synthetic key presses to measure whether
                  * the game reacts to input. */
@@ -7680,6 +7696,7 @@ void metal_run_main_loop(void){
                                 while (ns > mx &&
                                        !atomic_compare_exchange_weak(&g_gpu_max_ns, &mx, ns)) {}
                             } }];
+                        photo_capture_frame(cb, dtex);
                         if (d && fbonly_on() && dtex != d.texture) fbonly_copy(cb, dtex, d.texture);
                         if (d) [cb presentDrawable:d];
                         [cb commit];
