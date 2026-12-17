@@ -394,9 +394,29 @@ static void read_folder_track(RadioStatus *r, unsigned ch, uint32_t out, uint32_
 /* the ring of a reader: the side its input feeds (the two sides differ, follow_music_inputs) */
 static unsigned ring_of_reader(uint32_t reader){ return g_music.side[g_music.reader[0] == reader ? 0u : 1u]; }
 
+
+/* TEMP MUSICTRACE */
+static int mtrace(void){ static int v=-1; if(v<0){ const char*e=getenv("MUSICTRACE"); v=e&&*e=='1'; } return v; }
+static void mtrace_mixer(void){
+    static int last=-2; uint32_t player=MR32(SOUND_GROUPS_OWNER); int st=-1;
+    if (in_guest(player, MUSIC_STREAM+4u) && MR32(player+MUSIC_STREAM) < MR8(STREAM_HANDLES)){
+        uint32_t stream=MR32(STREAM_TABLE+4u*MR32(player+MUSIC_STREAM)), voice;
+        if (in_guest(stream, STREAM_VOICE+4u) && (int)(voice=MR32(stream+STREAM_VOICE))>=0){
+            uint32_t table=MR32(VOICE_TABLE), entry=table+VOICE_SIZE*(voice&0xffu);
+            st = 100;
+            if (in_guest(entry, VOICE_SIZE) && MR8(entry+VOICE_ALIVE)){
+                unsigned ch=MR16(entry+VOICE_CHANNELS); uint32_t input=MR32(MIXER_INPUTS)+INPUT_SIZE*ch, rd=stream_reader(input);
+                st = rd ? (MR32(rd+READER_SPEED)!=0) : 50;
+            }
+        }
+    }
+    if (st!=last){ fprintf(stderr,"[mtrace] mixer: music %s (state %d, flow %u, api busy %u)\n", st==1?"playing":st==0?"paused":"none", st, MR32(GAME_STATE), MR32(SOUND_API_BUSY)); last=st; }
+}
+
 /* ---- the wrappers: with no music folder chosen each one only calls the game's own code ---- */
 
 void sub_007292bc(CPU *c){
+    if (mtrace()) mtrace_mixer();
     if (!radio_native_wanted()){ sub_007292bc_orig(c); return; }
     RADIO_GUARD;
     RadioStatus *r = radio_native_status();
@@ -420,6 +440,7 @@ void sub_007292bc(CPU *c){
 }
 
 void sub_00739320(CPU *c){
+    if (mtrace()) fprintf(stderr,"[mtrace] song stop from 0x%08x\n", MR32(c->esp));
     if (!radio_native_wanted()){ sub_00739320_orig(c); return; }
     RADIO_GUARD;
     if (radio_on(radio_native_status()) && g_song.who != SONG_GAME){
@@ -430,6 +451,7 @@ void sub_00739320(CPU *c){
 }
 
 void sub_004580e0(CPU *c){
+    if (mtrace()) fprintf(stderr,"[mtrace] song start entry %u from 0x%08x\n", MR32(c->esp+8u)&0xffffu, MR32(c->esp));
     if (!radio_native_wanted()){ sub_004580e0_orig(c); return; }
     RADIO_GUARD;
     RadioStatus *r = radio_native_status();

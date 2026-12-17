@@ -719,6 +719,7 @@ void audio_init(void){
     { const char *d = getenv("SNDCSV");
       if (d && *d){ g_csv = fopen(d, "w");
           if (g_csv) fprintf(g_csv, "cb,t,id,rate,bytes,pbyte,wpos,avail,frac,target,trim,ratio,zero\n"); } }
+    { const char *e = getenv("SNDNULLTEST"); if (e && *e == '1'){ null_out_start("TEMP test"); return; } }
     AudioStreamBasicDescription f;
     memset(&f, 0, sizeof f);
     f.mSampleRate       = OUT_RATE;
