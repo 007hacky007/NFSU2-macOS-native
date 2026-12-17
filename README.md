@@ -291,6 +291,16 @@ window when the app opens" to go straight into the game (hold Option to get the
 window back). `NFSU2_SKIP_LAUNCHER=1` / `NFSU2_ENGINE=original|hd` do the same
 from scripts.
 
+**Music:** the launcher's Music picker keeps the game's own soundtrack
+(original) or plays a local folder of your music through EA Trax instead
+(`runtime/radio.c`, `radio_native.m`). The files are decoded with macOS's own
+audio decoders (WAV, MP3, AAC/M4A, FLAC and the rest macOS reads); files that
+do not decode are skipped. The EA Trax plaque shows each track's artist and
+title from its tags, or from an "Artist - Title" file name. The game's music
+volume sliders and its pause still apply, and nothing goes over the network.
+While playing, the app menu's **Music** submenu pauses, skips to the next
+track, shuffles, or goes back to the game soundtrack.
+
 ![Launcher window](screenshots/selected/launcher.png)
 
 `run.sh` documents the environment switches; most are diagnostics.
