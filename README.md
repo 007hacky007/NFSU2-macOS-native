@@ -301,6 +301,14 @@ draw list (to `~/Library/Logs/NFSU2/`), for reporting rendering problems.
 temperature, fan speed, screenshots) and `tools/session_report.py` turns it into
 a report.
 
+**Drift mode in free roam** (launcher switch, off by default; `NFSU2_DRIFT=1`):
+while driving in the career's free roam, **X** turns on the game's own drift
+handling, the drift camera and drift scoring, and X again turns them off. A
+panel at the top of the window shows the current drift's points, the multiplier
+and the points to the next one, the best drift and the total, and "Banked" or
+"Drift lost!" when a drift ends. It hides while a menu, the map or a message is
+up and outside free roam. Off, X does nothing, as in the original game.
+
 ## FAQ
 
 **Can I play Need for Speed: Underground 2 on a Mac?**

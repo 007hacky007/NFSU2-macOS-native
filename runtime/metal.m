@@ -6144,6 +6144,7 @@ void metal_run_main_loop(void){
         else { [g_win makeKeyAndOrderFront:nil];
                [NSApp activateIgnoringOtherApps:YES]; }
         if (fs_pref_load()) [g_win toggleFullScreen:nil];
+        { void driftview_attach(NSWindow *); driftview_attach(g_win); }   /* drift mode's points panel (driftview.m) */
 
         /* draw resources were set up in metal_early_init() */
 #ifndef NFS_VERSION

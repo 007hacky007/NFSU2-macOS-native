@@ -20,6 +20,7 @@ final class LauncherModel: ObservableObject {
     @Published var fullscreen: Bool { didSet { defaults.set(fullscreen, forKey: Prefs.fullscreen) } }
     @Published var showAtStartup: Bool { didSet { defaults.set(showAtStartup, forKey: Prefs.showAtStartup) } }
     @Published var wideHUD: Bool { didSet { defaults.set(wideHUD, forKey: Prefs.wideHUD) } }
+    @Published var driftMode: Bool { didSet { defaults.set(driftMode, forKey: Prefs.driftMode) } }
     private var setHUDPOS = false        // HUDPOS was set by us (not by the caller)
     @Published var job: Job? = nil
     @Published var notice: String? = nil
@@ -51,6 +52,7 @@ final class LauncherModel: ObservableObject {
         fullscreen = defaults.bool(forKey: Prefs.fullscreen)
         showAtStartup = defaults.bool(forKey: Prefs.showAtStartup)
         wideHUD = defaults.bool(forKey: Prefs.wideHUD)
+        driftMode = defaults.bool(forKey: Prefs.driftMode)
     }
 
     var location: GameLocation? {
@@ -118,6 +120,8 @@ final class LauncherModel: ObservableObject {
             if wideHUD { setenv("HUDPOS", "1", 1); setHUDPOS = true }
             else if setHUDPOS { unsetenv("HUDPOS"); setHUDPOS = false }
         }
+        // Drift mode in free roam (engine: drift.c); a NFSU2_DRIFT set by hand wins.
+        if driftMode { setenv("NFSU2_DRIFT", "1", 0) }
         var e = engine
         if !hasEngine(e) { e = (e == .hd) ? .original : .hd }
         let path = Paths.engine(loc.build, hd: e == .hd).path

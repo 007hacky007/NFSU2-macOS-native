@@ -150,6 +150,16 @@ struct GraphicsCard: View {
                 Spacer(minLength: 8)
                 Toggle("", isOn: $model.wideHUD).labelsHidden().toggleStyle(SwitchToggleStyle())
             }
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Drift mode in free roam").font(.system(size: 12.5)).foregroundColor(Theme.text)
+                    Text("X while driving in free roam switches to drift handling, the drift camera and drift scoring, with a points panel. Off: as in the original game.")
+                        .font(.system(size: 11)).foregroundColor(Theme.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Toggle("", isOn: $model.driftMode).labelsHidden().toggleStyle(SwitchToggleStyle())
+            }
         }
     }
 }
@@ -274,6 +284,6 @@ struct LauncherView: View {
             .padding(.horizontal, 22).padding(.top, 10).padding(.bottom, 18)
             if let j = model.job { JobOverlay(model: model, job: j) }
         }
-        .frame(width: 560, height: 624)
+        .frame(width: 560, height: 650)
     }
 }

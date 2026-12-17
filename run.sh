@@ -25,6 +25,7 @@ fi
 #   Details: runtime/enhance.c, runtime/metal.m (sections of the same name)
 # In game, Cmd+Shift+D: a PNG of that frame + the draw list (~/Library/Logs/NFSU2/
 #   or the PERFLOG directory).  Measurement recording while playing: tools/session.sh [hd].
+# NFSU2_DRIFT=1: X in free roam switches drift mode, with a points panel (runtime/drift.c).
 MODE="${1:-window}"
 case "$MODE" in
   hd)      NFSHD=1; MODE=window ;;
